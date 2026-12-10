@@ -1,53 +1,1436 @@
-from PIL import Image, ImageDraw, ImageFont
-import math, os
+```html
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ফ্রি ফায়ার টুর্নামেন্ট স্কোরবোর্ড</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Bengali -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Bengali"', 'Inter', 'sans-serif'],
+            mono: ['Inter', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Smooth custom scrollbar for tables on mobile/desktop */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.8);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <!-- Main Application Container -->
+  <div id="app" class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
+    <!-- Header Section -->
+    <header class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl mb-5 sm:mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-2">
+            <span>FREE FIRE ESPORTS SCOREBOARD</span>
+          </div>
+          <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
+            ফ্রি ফায়ার টুর্নামেন্ট স্কোরবোর্ড
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            ম্যাচ ১, ম্যাচ ২ ও ম্যাচ ৩ বিশ্লেষণ এবং ১২টি স্লটের চূড়ান্ত ফলাফল (Google Sheets রেডি)
+          </p>
+        </div>
 
-W,H=1600,2000
-img=Image.new("RGB",(W,H))
-px=img.load()
-for y in range(H):
-    glow=max(0,1-math.sqrt(((y-H*0.28)/(H*0.8))**2))
-    c=(7+int(3*glow),13+int(10*glow),29+int(22*glow))
-    for x in range(W): px[x,y]=c
+        <!-- One-Click Copy Button -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <button
+            id="downloadImgBtn"
+            type="button"
+            onclick="downloadScoreboardImage()"
+            class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>টেবিল ইমেজ ডাউনলোড</span>
+          </button>
 
-d=ImageDraw.Draw(img)
-bold="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-regular="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-def F(size,b=True): return ImageFont.truetype(bold if b else regular,size)
-cyan=(34,220,255); white=(240,247,255); muted=(140,173,201)
+          <button
+            id="copySheetBtn"
+            type="button"
+            onclick="copyCurrentTableForSheets()"
+            class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+          >
+            <svg id="copyIcon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="copyBtnText">কপি রেজাল্ট (Google Sheets)</span>
+          </button>
+        </div>
+      </div>
 
-d.rounded_rectangle((42,42,W-42,H-42),radius=42,outline=(22,104,153),width=3)
-d.rounded_rectangle((66,66,W-66,H-66),radius=34,outline=(13,55,92),width=2)
-d.text((W//2,130),"JTK E-SPORTS",font=F(82),fill=cyan,anchor="mm")
-d.text((W//2,230),"FINAL POINT TABLE",font=F(48),fill=white,anchor="mm")
-d.text((W//2,300),"MATCH RESULTS  •  12 TEAMS",font=F(25,False),fill=muted,anchor="mm")
-d.line((150,360,W-150,360),fill=(24,130,175),width=3)
+      <!-- Placement Point Rules Bar -->
+      <div class="mt-4 pt-4 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+        <span class="font-semibold text-amber-400">প্লেসমেন্ট পয়েন্ট নিয়ম:</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">1st=12</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">2nd=9</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">3rd=8</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">4th=7</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">5th=6</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">6th=5</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">7th=4</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">8th=3</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">9th=2</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">10th=1</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700/70 font-mono">11-12th=0</span>
+      </div>
+    </header>
 
-teams=[
-]
-left,right=95,1505; top=405; header_h=92; row_h=94
-edges=[left,left+150,left+610,left+850,left+1100,right]
-centers=[(edges[i]+edges[i+1])//2 for i in range(5)]
-d.rounded_rectangle((left,top,right,top+header_h),radius=20,fill=(13,49,77),outline=(32,172,218),width=2)
-for label,cx in zip(["RANK","TEAM TAG","POSITION PP","KILL PP","TOTAL PP"],centers):
-    d.text((cx,top+header_h//2),label,font=F(23),fill=cyan,anchor="mm")
+    <!-- Status / Notification Banner (replaces alert/confirm) -->
+    <div id="statusBanner" class="hidden mb-4 px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between gap-3 transition-all">
+      <span id="statusBannerText"></span>
+      <button type="button" onclick="hideBanner()" class="text-xs px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer">বন্ধ করুন</button>
+    </div>
 
-sy=top+header_h+14
-for i,(rank,tag,pos,kills,total) in enumerate(teams):
-    y=sy+i*(row_h+9)
-    d.rounded_rectangle((left,y,right,y+row_h),radius=17,
-                       fill=(12,26,47) if i%2==0 else (16,34,57),
-                       outline=(30,160,206) if i<3 else (28,61,88),
-                       width=2 if i<3 else 1)
-    values=[rank,tag,str(pos),str(kills),str(total)]
-    for j,(txt,cx) in enumerate(zip(values,centers)):
-        fs=25 if j==1 and len(tag)>9 else 29 if j==1 else 27
-        d.text((cx,y+row_h//2),txt,font=F(fs),fill=cyan if i<3 and j in (0,4) else white,anchor="mm")
+    <!-- Navigation Tabs -->
+    <nav aria-label="Scoreboard Tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-5">
+      <button
+        id="tab-match1"
+        type="button"
+        onclick="switchTab('match1')"
+        class="tab-btn px-3 py-3 rounded-xl font-bold text-xs sm:text-sm border transition cursor-pointer flex flex-col items-center justify-center gap-0.5"
+      >
+        <span>ম্যাচ ১</span>
+        <span class="text-[11px] font-normal opacity-80">22581.jpg & 22582.jpg</span>
+      </button>
+      <button
+        id="tab-match2"
+        type="button"
+        onclick="switchTab('match2')"
+        class="tab-btn px-3 py-3 rounded-xl font-bold text-xs sm:text-sm border transition cursor-pointer flex flex-col items-center justify-center gap-0.5"
+      >
+        <span>ম্যাচ ২</span>
+        <span class="text-[11px] font-normal opacity-80">22583.jpg & 22584.jpg</span>
+      </button>
+      <button
+        id="tab-match3"
+        type="button"
+        onclick="switchTab('match3')"
+        class="tab-btn px-3 py-3 rounded-xl font-bold text-xs sm:text-sm border transition cursor-pointer flex flex-col items-center justify-center gap-0.5"
+      >
+        <span>ম্যাচ ৩</span>
+        <span class="text-[11px] font-normal opacity-80">22585.jpg</span>
+      </button>
+      <button
+        id="tab-final"
+        type="button"
+        onclick="switchTab('final')"
+        class="tab-btn px-3 py-3 rounded-xl font-bold text-xs sm:text-sm border transition cursor-pointer flex flex-col items-center justify-center gap-0.5"
+      >
+        <span>চূড়ান্ত ফলাফল (FINAL)</span>
+        <span class="text-[11px] font-normal opacity-80">সব ম্যাচের সমষ্টি</span>
+      </button>
+    </nav>
 
-fy=sy+len(teams)*(row_h+9)+18
-d.line((150,fy,W-150,fy),fill=(24,130,175),width=3)
-d.text((W//2,fy+52),"POSITION PP  +  KILL PP  =  TOTAL PP",font=F(25),fill=cyan,anchor="mm")
-d.text((W//2,fy+105),"JTK E-SPORTS  •  COMPETITIVE MATCH",font=F(20,False),fill=muted,anchor="mm")
+    <!-- Active Tab Header & Summary Info -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 id="activeTabTitle" class="text-lg sm:text-xl font-extrabold text-white"></h2>
+          <p id="activeTabSubtitle" class="text-xs sm:text-sm text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="downloadScoreboardImage()"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-semibold text-xs sm:text-sm transition cursor-pointer"
+          >
+            <span>PNG সেভ করুন</span>
+          </button>
+          <button
+            type="button"
+            onclick="copyCurrentTableForSheets()"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 font-semibold text-xs sm:text-sm transition cursor-pointer"
+          >
+            <span>TSV কপি করুন</span>
+          </button>
+        </div>
+      </div>
 
-out="/mnt/data/jtk_esports_final_point_table_ldr_nxu.png"
-img.save(out)
-print(out, os.path.getsize(out))
+      <!-- Responsive Scoreboard Table (No Rank Column as requested) -->
+      <div class="w-full overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[600px]">
+          <thead>
+            <tr class="bg-slate-950/80 border-b border-slate-800 text-amber-400 text-xs sm:text-sm font-bold tracking-wide">
+              <th class="py-3.5 px-4 sm:px-5">TEAM NAME</th>
+              <th class="py-3.5 px-3 sm:px-4 text-center">WIN</th>
+              <th class="py-3.5 px-3 sm:px-4 text-center">PLACEMENT POINT</th>
+              <th class="py-3.5 px-3 sm:px-4 text-center">FINISH POINT</th>
+              <th class="py-3.5 px-4 sm:px-5 text-right">TOTAL POINT</th>
+            </tr>
+          </thead>
+          <tbody id="scoreboardBody" class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+            <!-- Populated via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Player Analysis Breakdown Accordion / Cards for Verification -->
+      <div class="p-4 sm:p-5 bg-slate-950/50 border-t border-slate-800">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-200">
+            স্লট ও প্লেয়ার অ্যানালাইসিস বিবরণ
+          </h3>
+          <span class="text-xs text-slate-400">৪ জন প্লেয়ারের কিল ও প্লেসমেন্ট যাচাই</span>
+        </div>
+        <div id="playerBreakdownGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Populated via JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Hidden textarea fallback for clipboard copy in restricted iframes -->
+    <textarea
+      id="clipboardFallback"
+      aria-hidden="true"
+      class="fixed -left-[9999px] top-0 opacity-0 pointer-events-none"
+    ></textarea>
+
+    <!-- In-Page Image Preview Modal (Works even when iframe blocks downloads & popups) -->
+    <div
+      id="imagePreviewModal"
+      class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="imageModalTitle"
+    >
+      <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <h3 id="imageModalTitle" class="text-sm sm:text-base font-extrabold text-white">
+              স্কোরবোর্ড ইমেজ প্রিভিউ
+            </h3>
+            <p class="text-[11px] sm:text-xs text-slate-400">
+              ডাউনলোড না হলে ছবির ওপর চেপে ধরে (Long Press) বা রাইট-ক্লিক করে "Save Image" চাপুন
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="closeImagePreviewModal()"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+          >
+            বন্ধ করুন ✕
+          </button>
+        </div>
+
+        <div class="p-3 sm:p-5 overflow-auto flex-1 flex items-center justify-center bg-slate-950/60">
+          <img
+            id="generatedScoreboardImg"
+            src=""
+            alt="Generated Scoreboard"
+            class="max-w-full h-auto rounded-xl border border-slate-800 shadow-lg"
+          />
+        </div>
+
+        <div class="px-4 sm:px-5 py-3 border-t border-slate-800 bg-slate-900 flex flex-wrap items-center justify-end gap-2.5">
+          <a
+            id="modalDirectDownloadLink"
+            href="#"
+            download="scoreboard.png"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition"
+          >
+            <span>আবার ডাউনলোড চেষ্টা করুন</span>
+          </a>
+          <button
+            type="button"
+            onclick="closeImagePreviewModal()"
+            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm cursor-pointer"
+          >
+            ঠিক আছে
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Placement point table according to tournament rules:
+     * 1st=12, 2nd=9, 3rd=8, 4th=7, 5th=6, 6th=5, 7th=4, 8th=3, 9th=2, 10th=1, 11th=0, 12th=0
+     */
+    const PLACEMENT_POINTS = {
+      1: 12,
+      2: 9,
+      3: 8,
+      4: 7,
+      5: 6,
+      6: 5,
+      7: 4,
+      8: 3,
+      9: 2,
+      10: 1,
+      11: 0,
+      12: 0
+    };
+
+    /**
+     * Slot definitions from prompt (1 to 12).
+     * Team names are displayed in UPPERCASE as required.
+     */
+    const SLOTS = [
+      {
+        slot: 1,
+        teamName: 'RULERS FORCE',
+        leader: 'RLF FLEXXER',
+        player2: '',
+        matches: {
+          match1: {
+            place: 11,
+            win: 0,
+            placement: 0,
+            finish: 2,
+            total: 2,
+            players: [
+              { ign: 'RLF.FLeXxeR', kills: 0 },
+              { ign: 'DXD.K!Nx7', kills: 0 },
+              { ign: 'RLF.BERU', kills: 1 },
+              { ign: 'FL7SH-29', kills: 1 }
+            ]
+          },
+          match2: {
+            place: null,
+            win: 0,
+            placement: 0,
+            finish: 0,
+            total: 0,
+            players: []
+          },
+          match3: {
+            place: null,
+            win: 0,
+            placement: 0,
+            finish: 0,
+            total: 0,
+            players: []
+          }
+        }
+      },
+      {
+        slot: 2,
+        teamName: 'ELITEHUNTERX',
+        leader: 'EHX F1N',
+        player2: '',
+        matches: {
+          match1: {
+            place: 2,
+            win: 0,
+            placement: 9,
+            finish: 14,
+            total: 23,
+            players: [
+              { ign: 'EHX.F1N', kills: 2 },
+              { ign: 'EHX.Thragg16', kills: 3 },
+              { ign: 'EHX.M4H1N', kills: 4 },
+              { ign: 'EHX.KNIGHT', kills: 5 }
+            ]
+          },
+          match2: {
+            place: 1,
+            win: 1,
+            placement: 12,
+            finish: 16,
+            total: 29,
+            players: [
+              { ign: 'EHX.F1N', kills: 5 },
+              { ign: 'EHX.Thragg16', kills: 5 },
+              { ign: 'EHX.M4H1N', kills: 3 },
+              { ign: 'EHX.KNIGHT', kills: 3 }
+            ]
+          },
+          match3: {
+            place: 2,
+            win: 0,
+            placement: 9,
+            finish: 13,
+            total: 22,
+            players: [
+              { ign: 'EHX.F1N', kills: 4 },
+              { ign: 'EHX.Thragg16', kills: 2 },
+              { ign: 'EHX.M4H1N', kills: 2 },
+              { ign: 'EHX.KNIGHT', kills: 5 }
+            ]
+          }
+        }
+      },
+      {
+        slot: 3,
+        teamName: 'TAQWA ESPORTS',
+        leader: 'TQA PAINGOT',
+        player2: '',
+        matches: {
+          match1: {
+            place: 12,
+            win: 0,
+            placement: 0,
+            finish: 1,
+            total: 1,
+            players: [
+              { ign: 'TQA_P4INGoTx', kills: 1 },
+              { ign: 'TQA.Shadow18', kills: 0 },
+              { ign: 'TQA EASY', kills: 0 },
+              { ign: 'TQA-BOOLT', kills: 0 }
+            ]
+          },
+          match2: {
+            place: 7,
+            win: 0,
+            placement: 4,
+            finish: 2,
+            total: 6,
+            players: [
+              { ign: 'TQA_P4INGoTx', kills: 0 },
+              { ign: 'TQA.Shadow18', kills: 0 },
+              { ign: 'TQA EASY', kills: 1 },
+              { ign: 'TQA-BOOLT', kills: 1 }
+            ]
+          },
+          match3: {
+            place: null,
+            win: 0,
+            placement: 0,
+            finish: 0,
+            total: 0,
+            players: []
+          }
+        }
+      },
+      {
+        slot: 4,
+        teamName: 'TEAM NOTHING',
+        leader: 'TN-MirMahir',
+        player2: '',
+        matches: {
+          match1: {
+            place: 4,
+            win: 0,
+            placement: 7,
+            finish: 32,
+            total: 39,
+            players: [
+              { ign: 'TN-MirMahiR', kills: 7 },
+              { ign: 'MAHIN.MT7.7', kills: 13 },
+              { ign: 'NF.Xenooo', kills: 7 },
+              { ign: 'HOPELSs!', kills: 5 }
+            ]
+          },
+          match2: {
+            place: 11,
+            win: 0,
+            placement: 0,
+            finish: 3,
+            total: 3,
+            players: [
+              { ign: 'TN-MirMahiR', kills: 1 },
+              { ign: 'NF.Xenooo', kills: 0 },
+              { ign: 'MAHIN.MT7.7', kills: 1 },
+              { ign: 'HOPELSs!', kills: 1 }
+            ]
+          },
+          match3: {
+            place: 4,
+            win: 0,
+            placement: 7,
+            finish: 15,
+            total: 22,
+            players: [
+              { ign: 'TN-MirMahiR', kills: 4 },
+              { ign: 'MAHIN.MT7.7', kills: 7 },
+              { ign: 'NF.Xenooo', kills: 1 },
+              { ign: 'HOPELSs!', kills: 3 }
+            ]
+          }
+        }
+      },
+      {
+        slot: 5,
+        teamName: 'TERROR SQURD',
+        leader: 'TRS-MARUF',
+        player2: 'TRS- MAHBUB',
+        matches: {
+          match1: {
+            place: 8,
+            win: 0,
+            placement: 3,
+            finish: 4,
+            total: 7,
+            players: [
+              { ign: 'TRS-MARUF', kills: 0 },
+              { ign: 'RockOnTop_', kills: 0 },
+              { ign: 'TRS-MAHBUB', kills: 4 },
+              { ign: 'TDW-AKASH', kills: 0 }
+            ]
+          },
+          match2: {
+            place: 5,
+            win: 0,
+            placement: 6,
+            finish: 4,
+            total: 10,
+            players: [
+              { ign: 'TRS-MARUF', kills: 0 },
+              { ign: 'RockOnTop_', kills: 2 },
+              { ign: 'TRS-MAHBUB', kills: 1 },
+              { ign: 'TDW-AKASH', kills: 1 }
+            ]
+          },
+          match3: {
+            place: 5,
+            win: 0,
+            placement: 6,
+            finish: 6,
+            total: 12,
+            players: [
+              { ign: 'TRS-MARUF', kills: 1 },
+              { ign: 'RockOnTop_', kills: 2 },
+              { ign: 'TRS-MAHBUB', kills: 1 },
+              { ign: 'TDW-AKASH', kills: 2 }
+            ]
+          }
+        }
+      },
+      {
+        slot: 6,
+        teamName: 'DADU X GANG',
+        leader: 'DXG NAFIZ',
+        player2: '',
+        matches: {
+          match1: {
+            place: 9,
+            win: 0,
+            placement: 2,
+            finish: 12,
+            total: 14,
+            players: [
+              { ign: 'DXG NAFIZx!', kills: 5 },
+              { ign: 'DXG BATMANx!', kills: 4 },
+              { ign: 'DXG TR4P9x', kills: 2 },
+              { ign: 'DXG UBAYEDx!', kills: 1 }
+            ]
+          },
+          match2: {
+            place: 10,
+            win: 0,
+            placement: 1,
+            finish: 3,
+            total: 4,
+            players: [
+              { ign: 'DXG NAFIZx!', kills: 0 },
+              { ign: 'DXG BATMANx!', kills: 1 },
+              { ign: 'DXG TR4P9x', kills: 2 },
+              { ign: 'DXG UBAYEDx!', kills: 0 }
+            ]
+          },
+          match3: {
+            place: null,
+            win: 0,
+            placement: 0,
+            finish: 0,
+            total: 0,
+            players: []
+          }
+        }
+      },
+      {
+        slot: 7,
+        teamName: 'BALCK HWAK',
+        leader: 'ONLYXIT7',
+        player2: 'BB CHANGER',
+        matches: {
+          match1: {
+            place: 3,
+            win: 0,
+            placement: 8,
+            finish: 6,
+            total: 14,
+            players: [
+              { ign: 'Only Xit7', kills: 2 },
+              { ign: 'Flaxxy_4x_모!', kills: 3 },
+              { ign: 'BB CHANGER', kills: 1 },
+              { ign: 'TG GOPAL', kills: 0 }
+            ]
+          },
+          match2: {
+            place: 6,
+            win: 0,
+            placement: 5,
+            finish: 1,
+            total: 6,
+            players: [
+              { ign: 'Only Xit7', kills: 0 },
+              { ign: 'Flaxxy_4x_모!', kills: 1 },
+              { ign: 'BB CHANGER', kills: 0 },
+              { ign: 'TG GOPAL', kills: 0 }
+            ]
+          },
+          match3: {
+            place: 10,
+            win: 0,
+            placement: 1,
+            finish: 3,
+            total: 4,
+            players: [
+              { ign: 'Only Xit7', kills: 1 },
+              { ign: 'Flaxxy_4x_모!', kills: 0 },
+              { ign: 'BB CHANGER', kills: 0 },
+              { ign: 'TG GOPAL', kills: 2 }
+            ]
+          }
+        }
+      },
+      {
+        slot: 8,
+        teamName: "SPIDER'S ESP",
+        leader: 'SE-LEADER',
+        player2: '',
+        matches: {
+          match1: {
+            place: 10,
+            win: 0,
+            placement: 1,
+            finish: 4,
+            total: 5,
+            players: [
+              { ign: 'SE-Leader', kills: 2 },
+              { ign: 'SE-Knife', kills: 1 },
+              { ign: 'SE-Levi', kills: 0 },
+              { ign: 'SPAYDE', kills: 1 }
+            ]
+          },
+          match2: {
+            place: 8,
+            win: 0,
+            placement: 3,
+            finish: 2,
+            total: 5,
+            players: [
+              { ign: 'SE-Leader', kills: 0 },
+              { ign: 'SE-Knife', kills: 0 },
+              { ign: 'SE-Levi', kills: 1 },
+              { ign: 'SPAYDE', kills: 1 }
+            ]
+          },
+          match3: {
+            place: 8,
+            win: 0,
+            placement: 3,
+            finish: 2,
+            total: 5,
+            players: [
+              { ign: 'SE-Leader', kills: 1 },
+              { ign: 'SE-Knife', kills: 0 },
+              { ign: 'SE-Levi', kills: 1 },
+              { ign: 'SPAYDE', kills: 0 }
+            ]
+          }
+        }
+      },
+      {
+        slot: 9,
+        teamName: 'VERTICAL',
+        leader: 'SUPERMAN',
+        player2: 'SANIM',
+        matches: {
+          match1: {
+            place: 5,
+            win: 0,
+            placement: 6,
+            finish: 6,
+            total: 12,
+            players: [
+              { ign: 'SUPE4MAN', kills: 0 },
+              { ign: 'BU NaFisa', kills: 2 },
+              { ign: 'ADMIN-ABIR!', kills: 2 },
+              { ign: '-REDX', kills: 2 }
+            ]
+          },
+          match2: {
+            place: 2,
+            win: 0,
+            placement: 9,
+            finish: 35,
+            total: 44,
+            players: [
+              { ign: 'SUPE4MAN', kills: 3 },
+              { ign: 'BU NaFisa', kills: 11 },
+              { ign: 'ADMIN-ABIR!', kills: 10 },
+              { ign: '-REDX', kills: 11 }
+            ]
+          },
+          match3: {
+            place: 1,
+            win: 1,
+            placement: 12,
+            finish: 23,
+            total: 35,
+            players: [
+              { ign: 'SUPE4MAN', kills: 9 },
+              { ign: 'BU NaFisa', kills: 3 },
+              { ign: 'ADMIN-ABIR!', kills: 6 },
+              { ign: '-REDX', kills: 5 }
+            ]
+          }
+        }
+      },
+      {
+        slot: 10,
+        teamName: 'THE ELITE SQUAD',
+        leader: 'TES SANY!!',
+        player2: 'TES SANY!!',
+        matches: {
+          match1: {
+            place: 1,
+            win: 1,
+            placement: 12,
+            finish: 23,
+            total: 36,
+            players: [
+              { ign: 'TES SANY!!', kills: 2 },
+              { ign: 'TES CHAD!!', kills: 6 },
+              { ign: 'TES BL4ST', kills: 7 },
+              { ign: 'TES PROTIK!!', kills: 8 }
+            ]
+          },
+          match2: {
+            place: 4,
+            win: 0,
+            placement: 7,
+            finish: 5,
+            total: 12,
+            players: [
+              { ign: 'TES SANY!!', kills: 1 },
+              { ign: 'TES CHAD!!', kills: 1 },
+              { ign: 'TES BL4ST', kills: 2 },
+              { ign: 'TES PROTIK!!', kills: 1 }
+            ]
+          },
+          match3: {
+            place: 7,
+            win: 0,
+            placement: 4,
+            finish: 6,
+            total: 10,
+            players: [
+              { ign: 'TES SANY!!', kills: 2 },
+              { ign: 'TES CHAD!!', kills: 1 },
+              { ign: 'TES BL4ST', kills: 1 },
+              { ign: 'TES PROTIK!!', kills: 2 }
+            ]
+          }
+        }
+      },
+      {
+        slot: 11,
+        teamName: 'SILVER EAGLES',
+        leader: '—͞SᴇㅤSᴀʜᴀᴅㅤ㊑',
+        player2: '—͞SᴇㅤᎷᴀʀᴄᴏㅤ㊑',
+        matches: {
+          match1: {
+            place: 7,
+            win: 0,
+            placement: 4,
+            finish: 12,
+            total: 16,
+            players: [
+              { ign: '-SE MITEX', kills: 2 },
+              { ign: 'Zyrox 28M', kills: 4 },
+              { ign: 'SE MARCO', kills: 5 },
+              { ign: '-SE DaNGeR', kills: 1 }
+            ]
+          },
+          match2: {
+            place: 3,
+            win: 0,
+            placement: 8,
+            finish: 21,
+            total: 29,
+            players: [
+              { ign: '-SE MITEX', kills: 4 },
+              { ign: 'Zyrox 28M', kills: 10 },
+              { ign: 'SE MARCO', kills: 6 },
+              { ign: '-SE DaNGeR', kills: 1 }
+            ]
+          },
+          match3: {
+            place: 6,
+            win: 0,
+            placement: 5,
+            finish: 9,
+            total: 14,
+            players: [
+              { ign: '-SE MITEX', kills: 4 },
+              { ign: 'Zyrox 28M', kills: 3 },
+              { ign: 'SE MARCO', kills: 2 },
+              { ign: '-SE DaNGeR', kills: 0 }
+            ]
+          }
+        }
+      },
+      {
+        slot: 12,
+        teamName: 'ZEROSYNC',
+        leader: 'H7R TAMIM',
+        player2: '',
+        matches: {
+          match1: {
+            place: 6,
+            win: 0,
+            placement: 5,
+            finish: 10,
+            total: 15,
+            players: [
+              { ign: 'H7R-TAMIM', kills: 5 },
+              { ign: 'NS STROM', kills: 1 },
+              { ign: 'EGOIST ?!', kills: 2 },
+              { ign: 'ABSOLUTE_', kills: 2 }
+            ]
+          },
+          match2: {
+            place: 9,
+            win: 0,
+            placement: 2,
+            finish: 7,
+            total: 9,
+            players: [
+              { ign: 'H7R-TAMIM', kills: 2 },
+              { ign: 'NS STROM', kills: 3 },
+              { ign: 'EGOIST ?!', kills: 1 },
+              { ign: 'ABSOLUTE_', kills: 1 }
+            ]
+          },
+          match3: {
+            place: 9,
+            win: 0,
+            placement: 2,
+            finish: 0,
+            total: 2,
+            players: [
+              { ign: 'ZC JAHIN', kills: 0 }
+            ]
+          }
+        }
+      }
+    ];
+
+    /**
+     * Metadata for each tab.
+     */
+    const TAB_META = {
+      match1: {
+        title: 'ম্যাচ ১-এর ফলাফল (22581.jpg & 22582.jpg)',
+        subtitle: 'প্রথম ম্যাচের স্লট অনুযায়ী উইন, প্লেসমেন্ট পয়েন্ট, ফিনিশ পয়েন্ট ও মোট পয়েন্ট'
+      },
+      match2: {
+        title: 'ম্যাচ ২-এর ফলাফল (22583.jpg & 22584.jpg)',
+        subtitle: 'দ্বিতীয় ম্যাচের স্লট অনুযায়ী উইন, প্লেসমেন্ট পয়েন্ট, ফিনিশ পয়েন্ট ও মোট পয়েন্ট'
+      },
+      match3: {
+        title: 'ম্যাচ ৩-এর ফলাফল (22585.jpg)',
+        subtitle: 'তৃতীয় ম্যাচের স্লট অনুযায়ী উইন, প্লেসমেন্ট পয়েন্ট, ফিনিশ পয়েন্ট ও মোট পয়েন্ট'
+      },
+      final: {
+        title: 'চূড়ান্ত ফলাফল (FINAL RESULT)',
+        subtitle: 'সব ম্যাচ মিলিয়ে ১২টি স্লটের মোট WIN, PLACEMENT POINT, FINISH POINT ও TOTAL POINT'
+      }
+    };
+
+    let currentTab = 'final';
+
+    /**
+     * Helper to get clean UPPERCASE team name or fallback player tag.
+     */
+    function getDisplayTeamName(slotObj) {
+      try {
+        const rawTeam = (slotObj.teamName || '').trim();
+        if (rawTeam.length > 0) {
+          return rawTeam.toUpperCase();
+        }
+        const leaderTag = (slotObj.leader || '').trim();
+        if (leaderTag.length > 0) {
+          return leaderTag.toUpperCase();
+        }
+        const secondTag = (slotObj.player2 || '').trim();
+        return secondTag.toUpperCase() || `SLOT ${slotObj.slot}`;
+      } catch (err) {
+        return `SLOT ${slotObj.slot}`;
+      }
+    }
+
+    /**
+     * Computes row metrics for a specific tab ('match1', 'match2', 'match3', 'final').
+     * Note: Final result aggregates all 3 matches across all 12 slots.
+     */
+    function getRowsForTab(tabKey) {
+      return SLOTS.map((slotObj) => {
+        const teamName = getDisplayTeamName(slotObj);
+
+        if (tabKey === 'final') {
+          const m1 = slotObj.matches.match1;
+          const m2 = slotObj.matches.match2;
+          const m3 = slotObj.matches.match3;
+
+          const win = (m1.win || 0) + (m2.win || 0) + (m3.win || 0);
+          const placement = (m1.placement || 0) + (m2.placement || 0) + (m3.placement || 0);
+          const finish = (m1.finish || 0) + (m2.finish || 0) + (m3.finish || 0);
+          const total = (m1.total || 0) + (m2.total || 0) + (m3.total || 0);
+
+          const allPlayers = [
+            ...(m1.players || []).map((p) => ({ ...p, match: 'M1' })),
+            ...(m2.players || []).map((p) => ({ ...p, match: 'M2' })),
+            ...(m3.players || []).map((p) => ({ ...p, match: 'M3' }))
+          ];
+
+          return {
+            slot: slotObj.slot,
+            teamName,
+            win,
+            placement,
+            finish,
+            total,
+            placeLabel: `M1:${m1.place || '-'} | M2:${m2.place || '-'} | M3:${m3.place || '-'}`,
+            players: allPlayers,
+            rawSlot: slotObj
+          };
+        } else {
+          const m = slotObj.matches[tabKey] || {
+            place: null,
+            win: 0,
+            placement: 0,
+            finish: 0,
+            total: 0,
+            players: []
+          };
+
+          const computedPlacement =
+            typeof m.placement === 'number'
+              ? m.placement
+              : m.place && PLACEMENT_POINTS[m.place] !== undefined
+              ? PLACEMENT_POINTS[m.place]
+              : 0;
+
+          const computedTotal =
+            typeof m.total === 'number' ? m.total : computedPlacement + (m.finish || 0);
+
+          return {
+            slot: slotObj.slot,
+            teamName,
+            win: m.win || 0,
+            placement: computedPlacement,
+            finish: m.finish || 0,
+            total: computedTotal,
+            placeLabel: m.place ? `Position #${m.place}` : 'ম্যাচে অনুপস্থিত',
+            players: m.players || [],
+            rawSlot: slotObj
+          };
+        }
+      }).sort((a, b) => {
+        // Sort highest TOTAL POINT first; tie-break by FINISH POINT, then WIN, then slot
+        if (b.total !== a.total) return b.total - a.total;
+        if (b.finish !== a.finish) return b.finish - a.finish;
+        if (b.win !== a.win) return b.win - a.win;
+        return a.slot - b.slot;
+      });
+    }
+
+    /**
+     * Updates active tab button styling.
+     */
+    function updateTabStyles() {
+      const keys = ['match1', 'match2', 'match3', 'final'];
+      keys.forEach((key) => {
+        const btn = document.getElementById(`tab-${key}`);
+        if (!btn) return;
+        if (key === currentTab) {
+          btn.className =
+            'tab-btn px-3 py-3 rounded-xl font-bold text-xs sm:text-sm border border-amber-400 bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20 transition cursor-pointer flex flex-col items-center justify-center gap-0.5';
+        } else {
+          btn.className =
+            'tab-btn px-3 py-3 rounded-xl font-bold text-xs sm:text-sm border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-slate-300 transition cursor-pointer flex flex-col items-center justify-center gap-0.5';
+        }
+      });
+    }
+
+    /**
+     * Renders the main scoreboard table and player breakdown cards.
+     */
+    function renderScoreboard() {
+      try {
+        updateTabStyles();
+
+        const meta = TAB_META[currentTab] || TAB_META.final;
+        document.getElementById('activeTabTitle').textContent = meta.title;
+        document.getElementById('activeTabSubtitle').textContent = meta.subtitle;
+
+        const rows = getRowsForTab(currentTab);
+        const tbody = document.getElementById('scoreboardBody');
+        const breakdownGrid = document.getElementById('playerBreakdownGrid');
+
+        tbody.innerHTML = '';
+        breakdownGrid.innerHTML = '';
+
+        rows.forEach((row, index) => {
+          const isTopTotal =
+            currentTab === 'final' &&
+            (row.teamName === 'VERTICAL' || row.teamName === 'ELITEHUNTERX');
+
+          const tr = document.createElement('tr');
+          tr.className =
+            index % 2 === 0
+              ? 'bg-slate-900/60 hover:bg-slate-800/70 transition'
+              : 'bg-slate-900/30 hover:bg-slate-800/70 transition';
+
+          tr.innerHTML = `
+            <td class="py-3.5 px-4 sm:px-5 font-extrabold text-white tracking-wide">
+              <div class="flex items-center gap-2.5">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-slate-800 text-amber-400 text-xs font-mono font-bold shrink-0">
+                  ${row.slot}
+                </span>
+                <span class="truncate">${escapeHtml(row.teamName)}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-3 sm:px-4 text-center font-mono font-bold ${
+              row.win > 0 ? 'text-emerald-400' : 'text-slate-400'
+            }">${row.win}</td>
+            <td class="py-3.5 px-3 sm:px-4 text-center font-mono font-semibold text-sky-300">${row.placement}</td>
+            <td class="py-3.5 px-3 sm:px-4 text-center font-mono font-semibold text-rose-300">${row.finish}</td>
+            <td class="py-3.5 px-4 sm:px-5 text-right font-mono font-extrabold text-sm sm:text-base ${
+              isTopTotal ? 'text-amber-300' : 'text-white'
+            }">${row.total}</td>
+          `;
+          tbody.appendChild(tr);
+
+          // Render player analysis card for this slot
+          const card = document.createElement('div');
+          card.className =
+            'bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 flex flex-col justify-between gap-2.5';
+
+          let playersHtml = '';
+          if (row.players && row.players.length > 0) {
+            if (currentTab === 'final') {
+              // Group final players by match
+              const m1p = row.rawSlot.matches.match1.players || [];
+              const m2p = row.rawSlot.matches.match2.players || [];
+              const m3p = row.rawSlot.matches.match3.players || [];
+
+              playersHtml = `
+                <div class="space-y-1.5 text-xs">
+                  ${renderMatchPlayerLine('M1', m1p)}
+                  ${renderMatchPlayerLine('M2', m2p)}
+                  ${renderMatchPlayerLine('M3', m3p)}
+                </div>
+              `;
+            } else {
+              playersHtml = `
+                <div class="flex flex-wrap gap-1.5">
+                  ${row.players
+                    .map(
+                      (p) => `
+                    <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700/70 text-xs text-slate-200">
+                      <span class="font-medium">${escapeHtml(p.ign)}</span>
+                      <span class="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 font-mono font-bold">${p.kills}K</span>
+                    </span>
+                  `
+                    )
+                    .join('')}
+                </div>
+              `;
+            }
+          } else {
+            playersHtml = `<p class="text-xs text-slate-500 italic">এই ম্যাচে স্লটটির কোনো প্লেয়ার রেকর্ড নেই (0 পয়েন্ট)</p>`;
+          }
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-amber-400">SLOT ${row.slot}</div>
+                <div class="text-sm font-extrabold text-white">${escapeHtml(row.teamName)}</div>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono">
+                ${escapeHtml(row.placeLabel)}
+              </span>
+            </div>
+            ${playersHtml}
+            <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono text-slate-300">
+              <span>W:${row.win} | P:${row.placement} | F:${row.finish}</span>
+              <span class="font-bold text-amber-300">TOTAL: ${row.total}</span>
+            </div>
+          `;
+          breakdownGrid.appendChild(card);
+        });
+      } catch (err) {
+        showBanner('স্কোরবোর্ড রেন্ডার করতে সমস্যা হয়েছে: ' + err.message, 'error');
+      }
+    }
+
+    /**
+     * Helper to format a single match line inside the Final tab player card.
+     */
+    function renderMatchPlayerLine(matchTag, playersArr) {
+      if (!playersArr || playersArr.length === 0) {
+        return `<div class="text-slate-500"><span class="font-mono font-bold text-slate-400">${matchTag}:</span> নেই (0)</div>`;
+      }
+      const text = playersArr.map((p) => `${p.ign} (${p.kills})`).join(' + ');
+      return `<div class="text-slate-300 leading-relaxed"><span class="font-mono font-bold text-amber-400">${matchTag}:</span> ${escapeHtml(text)}</div>`;
+    }
+
+    /**
+     * Switches active tab and renders data.
+     */
+    function switchTab(tabKey) {
+      if (!TAB_META[tabKey]) return;
+      currentTab = tabKey;
+      renderScoreboard();
+    }
+
+    /**
+     * Builds tab-separated string (TSV) for clean pasting into Google Sheets.
+     * Exact columns required:
+     * TEAM NAME\tWIN\tPLACEMENT POINT\tFINISH POINT\tTOTAL POINT
+     */
+    function buildTsvForCurrentTab() {
+      const rows = getRowsForTab(currentTab);
+      const header = ['TEAM NAME', 'WIN', 'PLACEMENT POINT', 'FINISH POINT', 'TOTAL POINT'].join('\t');
+      const lines = rows.map((r) =>
+        [r.teamName, r.win, r.placement, r.finish, r.total].join('\t')
+      );
+      return [header, ...lines].join('\n');
+    }
+
+    /**
+     * Copies current scoreboard (defaults to Final Result if clicked from header, or active tab)
+     * in TSV format using execCommand fallback for iframe environments.
+     */
+    function copyCurrentTableForSheets() {
+      try {
+        const tsvText = buildTsvForCurrentTab();
+        const fallbackEl = document.getElementById('clipboardFallback');
+        fallbackEl.value = tsvText;
+        fallbackEl.focus();
+        fallbackEl.select();
+        fallbackEl.setSelectionRange(0, tsvText.length);
+
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (execErr) {
+          copied = false;
+        }
+
+        if (copied) {
+          const label = TAB_META[currentTab]?.title || 'Result';
+          showBanner(
+            `কপি সম্পন্ন হয়েছে! "${label}" Google Sheets-এ সরাসরি Ctrl+V / Paste করুন।`,
+            'success'
+          );
+          pulseCopyButton();
+        } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard
+            .writeText(tsvText)
+            .then(() => {
+              showBanner('কপি সম্পন্ন হয়েছে! Google Sheets-এ পেস্ট করুন।', 'success');
+              pulseCopyButton();
+            })
+            .catch(() => {
+              showBanner('কপি করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।', 'error');
+            });
+        } else {
+          showBanner('কপি করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।', 'error');
+        }
+      } catch (err) {
+        showBanner('কপি করার সময় ত্রুটি ঘটেছে: ' + err.message, 'error');
+      }
+    }
+
+    /**
+     * Renders the active scoreboard table onto a high-DPI HTML5 Canvas and downloads as PNG.
+     */
+    function downloadScoreboardImage() {
+      try {
+        const rows = getRowsForTab(currentTab);
+        const meta = TAB_META[currentTab] || TAB_META.final;
+
+        const width = 1080;
+        const headerHeight = 128;
+        const tableHeaderHeight = 56;
+        const rowHeight = 56;
+        const footerHeight = 48;
+        const height = headerHeight + tableHeaderHeight + rows.length * rowHeight + footerHeight;
+
+        const scale = 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = width * scale;
+        canvas.height = height * scale;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          showBanner('ইমেজ তৈরি করতে ক্যানভাস সাপোর্ট পাওয়া যায়নি।', 'error');
+          return;
+        }
+
+        ctx.scale(scale, scale);
+
+        // Background gradient
+        const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+        bgGrad.addColorStop(0, '#020617');
+        bgGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Top accent bar
+        const topBarGrad = ctx.createLinearGradient(0, 0, width, 0);
+        topBarGrad.addColorStop(0, '#f59e0b');
+        topBarGrad.addColorStop(0.5, '#10b981');
+        topBarGrad.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = topBarGrad;
+        ctx.fillRect(0, 0, width, 6);
+
+        // Title & Subtitle
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '700 14px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('FREE FIRE ESPORTS SCOREBOARD', 40, 40);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 30px "Noto Sans Bengali", Inter, sans-serif';
+        ctx.fillText(meta.title, 40, 78);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 15px "Noto Sans Bengali", Inter, sans-serif';
+        ctx.fillText(meta.subtitle, 40, 106);
+
+        // Table Header Background
+        const tableY = headerHeight;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(40, tableY, width - 80, tableHeaderHeight);
+
+        const colX = {
+          team: 64,
+          win: 540,
+          placement: 695,
+          finish: 845,
+          total: width - 64
+        };
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '700 15px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('TEAM NAME', colX.team, tableY + 34);
+
+        ctx.textAlign = 'center';
+        ctx.fillText('WIN', colX.win, tableY + 34);
+        ctx.fillText('PLACEMENT POINT', colX.placement, tableY + 34);
+        ctx.fillText('FINISH POINT', colX.finish, tableY + 34);
+
+        ctx.textAlign = 'right';
+        ctx.fillText('TOTAL POINT', colX.total, tableY + 34);
+
+        // Table Rows
+        rows.forEach((row, idx) => {
+          const y = tableY + tableHeaderHeight + idx * rowHeight;
+          ctx.fillStyle = idx % 2 === 0 ? 'rgba(15, 23, 42, 0.92)' : 'rgba(30, 41, 59, 0.45)';
+          ctx.fillRect(40, y, width - 80, rowHeight);
+
+          ctx.strokeStyle = 'rgba(51, 65, 85, 0.65)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(40, y + rowHeight);
+          ctx.lineTo(width - 40, y + rowHeight);
+          ctx.stroke();
+
+          // Slot pill
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+          ctx.beginPath();
+          ctx.roundRect(56, y + 14, 34, 28, 7);
+          ctx.fill();
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '700 13px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(row.slot), 73, y + 33);
+
+          // Team name
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 18px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(row.teamName, 102, y + 34);
+
+          // Win
+          ctx.fillStyle = row.win > 0 ? '#34d399' : '#cbd5e1';
+          ctx.font = '700 17px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(row.win), colX.win, y + 34);
+
+          // Placement point
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = '600 17px Inter, sans-serif';
+          ctx.fillText(String(row.placement), colX.placement, y + 34);
+
+          // Finish point
+          ctx.fillStyle = '#fda4af';
+          ctx.font = '600 17px Inter, sans-serif';
+          ctx.fillText(String(row.finish), colX.finish, y + 34);
+
+          // Total point
+          ctx.fillStyle = idx === 0 ? '#fbbf24' : '#ffffff';
+          ctx.font = '800 19px Inter, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(String(row.total), colX.total, y + 34);
+        });
+
+        // Footer note
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 13px "Noto Sans Bengali", Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Placement: 1st=12, 2nd=9, 3rd=8, 4th=7, 5th=6, 6th=5, 7th=4, 8th=3, 9th=2, 10th=1, 11-12th=0', 40, height - 18);
+
+        ctx.textAlign = 'right';
+        ctx.fillText('Sorted by Highest Total Point', width - 40, height - 18);
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const filename = `free-fire-scoreboard-${currentTab}.png`;
+
+        // Always populate the in-page preview modal so the user always has the image ready
+        openImagePreviewModal(dataUrl, filename);
+
+        // Attempt direct download link trigger as well
+        try {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = dataUrl;
+          link.rel = 'noopener noreferrer';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        } catch (_) {
+          // Modal remains open for direct save
+        }
+
+        showBanner(
+          'ইমেজ তৈরি হয়েছে! নিচের প্রিভিউ মোডাল থেকে ছবিটি সেভ বা ডাউনলোড করুন।',
+          'success'
+        );
+      } catch (err) {
+        showBanner('ইমেজ ডাউনলোড করতে সমস্যা হয়েছে: ' + err.message, 'error');
+      }
+    }
+
+    /**
+     * Opens the in-page modal displaying the generated PNG scoreboard image.
+     */
+    function openImagePreviewModal(dataUrl, filename) {
+      const modal = document.getElementById('imagePreviewModal');
+      const img = document.getElementById('generatedScoreboardImg');
+      const dlLink = document.getElementById('modalDirectDownloadLink');
+      if (!modal || !img || !dlLink) return;
+
+      img.src = dataUrl;
+      dlLink.href = dataUrl;
+      dlLink.download = filename || 'scoreboard.png';
+      modal.classList.remove('hidden');
+    }
+
+    /**
+     * Closes the in-page scoreboard image preview modal.
+     */
+    function closeImagePreviewModal() {
+      const modal = document.getElementById('imagePreviewModal');
+      if (modal) {
+        modal.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Brief visual feedback on the Copy button.
+     */
+    function pulseCopyButton() {
+      const btnText = document.getElementById('copyBtnText');
+      if (!btnText) return;
+      const original = btnText.textContent;
+      btnText.textContent = 'কপি হয়েছে!';
+      setTimeout(() => {
+        btnText.textContent = original;
+      }, 1800);
+    }
+
+    /**
+     * Displays status banner message.
+     */
+    function showBanner(message, type = 'success') {
+      const banner = document.getElementById('statusBanner');
+      const textEl = document.getElementById('statusBannerText');
+      if (!banner || !textEl) return;
+
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+
+      if (type === 'success') {
+        banner.className =
+          'mb-4 px-4 py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-200 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition-all';
+      } else {
+        banner.className =
+          'mb-4 px-4 py-3 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-200 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition-all';
+      }
+    }
+
+    /**
+     * Hides status banner.
+     */
+    function hideBanner() {
+      const banner = document.getElementById('statusBanner');
+      if (banner) {
+        banner.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Escapes HTML entities to prevent XSS.
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Initialize app on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderScoreboard();
+    });
+  </script>
+</body>
+</html>
+```
